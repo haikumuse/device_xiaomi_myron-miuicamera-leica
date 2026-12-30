@@ -57,7 +57,7 @@ jobs:
             --libmicamera-adapter "$src/myron/odm/lib64/libmicamera_adapter.so" \
             --mileicafilter "$src/pudding/odm/lib64/camera/plugins/com.xiaomi.plugin.mileicafilter.so" \
             --pudding-odm-dir "$src/pudding/odm" \
-            --work-dir "$RUNNER_TEMP/build" --out "$PWD/out/Myron-CN405-280-KSU.zip"
+            --work-dir "$RUNNER_TEMP/build" --out "$PWD/out/Myron-CN405-280-KSU-STORE.zip"
       - name: Verify signer, original resources and module
         run: |
           set -euo pipefail
@@ -65,21 +65,12 @@ jobs:
           zipalign -c -p 4 "$apk"
           apksigner verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/signer"
           grep -F 'certificate SHA-256 digest: 34d8ec0306f7eba5a67d95bc561ea3f0f11ec5398999188f2fbecd533088e4d5' "$RUNNER_TEMP/signer"
-          python3 ci/verify.py "$RUNNER_TEMP/inputs" out/Myron-CN405-280-KSU.zip "$apk"
+          python3 ci/verify.py "$RUNNER_TEMP/inputs" out/Myron-CN405-280-KSU-STORE.zip "$apk"
           cd out
-          sha256sum Myron-CN405-280-KSU.zip | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
-      - name: Protect Xiaomi binaries in public fork
-        env:
-          ARCHIVE_PASS: ${{ secrets.CAMERA_ARCHIVE_PASS }}
-        run: |
-          cd out
-          7z a -t7z -mx=0 -mhe=on -p"${ARCHIVE_PASS:?}" Myron-CN405.7z Myron-CN405-280-KSU.zip
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+          sha256sum Myron-CN405-280-KSU-STORE.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Myron-CN405-280-${{ github.run_number }}
-          path: |
-            hyperos4-ksu/out/Myron-CN405.7z
-            hyperos4-ksu/out/SHA256SUMS
+          path: hyperos4-ksu/out/Myron-CN405-280-KSU-STORE.zip
+          archive: false
           if-no-files-found: error
-          compression-level: 0
           retention-days: 7

@@ -392,6 +392,7 @@ printf '#MAGISK\n' > "$MOD_STAGE/META-INF/com/google/android/updater-script"
 # 6. Pack final KernelSU module ZIP
 echo "[*] Packing KernelSU module ZIP: $OUT_ZIP"
 rm -f "$OUT_ZIP"
-(cd "$MOD_STAGE" && zip -r -q "$OUT_ZIP" .)
+# Store every entry, including the APK, so ksud need not inflate any stream.
+(cd "$MOD_STAGE" && zip -0 -X -r -q "$OUT_ZIP" .)
 
 echo "[✓] Done! KernelSU module built at: $OUT_ZIP"

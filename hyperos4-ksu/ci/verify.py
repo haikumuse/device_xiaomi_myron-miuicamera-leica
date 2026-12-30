@@ -1,6 +1,6 @@
 """Check the actual packaged APK, resources, and ODM payload."""
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZipFile, ZIP_STORED
 import io
 import json
 import re
@@ -21,6 +21,11 @@ def check(condition, message):
 
 
 with ZipFile(archive) as module:
+    for entry in module.infolist():
+        check(entry.compress_type == ZIP_STORED, f'compressed entry: {entry.filename}')
+        check(not entry.flag_bits & 0x09, f'encrypted or streamed: {entry.filename}')
+        check(entry.file_size == entry.compress_size, f'invalid size: {entry.filename}')
+    check(module.read('module.prop').startswith(b'id=myron_leica_camera\n'), 'wrong module root')
     check(module.testzip() is None, 'module CRC')
     files = set(module.namelist())
     check(len(files) == len(module.namelist()), 'duplicate ZIP paths')
