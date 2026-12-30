@@ -13,8 +13,8 @@ LIB_LEICAFILTER=""
 PUDDING_ODM_DIR=""
 OUT_ZIP="./myron-leica-camera-hyperos4-ksu.zip"
 WORK_DIR="./work_dir"
-MODULE_VERSION="v1.1.0"
-MODULE_VERSION_CODE="110"
+MODULE_VERSION="v1.1.1-cn405-legendary"
+MODULE_VERSION_CODE="111"
 
 usage() {
   cat <<'EOF'
@@ -238,14 +238,15 @@ PY
 echo "[*] Decompiling MiuiCamera.apk with apktool d -r..."
 apktool d -r -f "$APK_PATH" -o "$APK_WORK_DIR"
 
-# 3. Apply the 5 curated HyperOS 4.0 smali patches
-echo "[*] Applying 5 curated HyperOS 4.0 smali patches..."
+# 3. Apply the curated HyperOS 4.0 smali patches
+echo "[*] Applying curated HyperOS 4.0 smali patches..."
 PATCH_LIST=(
   "0002-Load-obfuscated-resources-sanely.patch"
   "0012-unlock-leica-filter-and-dolby-vision-for-myron.patch"
   "0014-don-t-blank-geocoded-for-user-outside-mainland.patch"
   "0016-advertise-fastshot-for-myron.patch"
   "0017-Use-HEVCProfileMain10HDR10Plus-for-HDR10-video.patch"
+  "0020-enable-leica-essential-for-myron-280.patch"
 )
 for patch_name in "${PATCH_LIST[@]}"; do
   patch_file="$SCRIPT_DIR/patches/$patch_name"
@@ -347,11 +348,11 @@ done
 # Module metadata & installer scripts
 cat > "$MOD_STAGE/module.prop" <<EOF
 id=myron_leica_camera
-name=Myron Leica Camera Port (HyperOS 4.0)
+name=Myron Leica Camera (CN 4.0.5.0 / Leica Essential test)
 version=${MODULE_VERSION}
 versionCode=${MODULE_VERSION_CODE}
 author=lolipuru / HyperOS4-KSU-port
-description=Leica camera port for Poco F8 Ultra (myron) on HyperOS 4.0 (patched MiuiCamera + hidden modes/watermarks/lab/ID photo toggles + odm libs/configs + SELinux rules)
+description=K90 Pro Max / MiuiCamera 6.7.000280.0 / Experimental Leica Essential mode (256)
 EOF
 
 cat > "$MOD_STAGE/customize.sh" <<'EOF'

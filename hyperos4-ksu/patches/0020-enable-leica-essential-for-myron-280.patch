@@ -1,0 +1,17 @@
+diff --git a/smali_classes11/com/android/camera/compat/MyronLeica.smali b/smali_classes11/com/android/camera/compat/MyronLeica.smali
+--- a/smali_classes11/com/android/camera/compat/MyronLeica.smali
++++ b/smali_classes11/com/android/camera/compat/MyronLeica.smali
+@@ -1682,5 +1682,13 @@
+     return p0
+ .end method
+
++.method public final h5()Z
++    .locals 1
++
++    const/4 v0, 0x1
++
++    return v0
++.end method
++
+ .method public final M3()Z
+     .locals 0
