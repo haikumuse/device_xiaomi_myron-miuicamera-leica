@@ -167,13 +167,21 @@ import sys
 
 base = sys.argv[1]
 
+# myron OS4.0.5.0.XPMCNXM has the same UltraRAW check at a different offset.
+# Match both adjacent instructions as well as the branch (or an existing nop).
+with open(os.path.join(base, "lib64/libmialgoengine_custom.so"), "rb") as f:
+    cn_check = f.read()[0x2A988:0x2A994]
+ultraraw_offset = 0x2F218
+if cn_check in (bytes.fromhex("2001487a2102025400e4006f"),
+                bytes.fromhex("2001487a1f2003d500e4006f")):
+    ultraraw_offset = 0x2A98C
+
 PATCHES = [
     (
         "lib64/libmialgoengine_custom.so",
-        "UltraRAW unlock (branch after 0x2f214 check, upstream commit 74bb8c9)",
+        "UltraRAW unlock (upstream commit 74bb8c9)",
         [
-            # 0x2f218: b.ne -> nop
-            (0x2F218, bytes.fromhex("21020254"), bytes.fromhex("1f2003d5")),
+            (ultraraw_offset, bytes.fromhex("21020254"), bytes.fromhex("1f2003d5")),
         ],
     ),
     (
@@ -245,7 +253,7 @@ for patch_name in "${PATCH_LIST[@]}"; do
   git -C "$APK_WORK_DIR" apply --whitespace=nowarn "$patch_file"
 done
 
-# 4. Rebuild, align, and sign with an ephemeral one-time keystore
+# 4. Rebuild and sign. A supplied keystore is never removed by cleanup.
 UNSIGNED_APK="$WORK_DIR/MiuiCamera-unsigned.apk"
 ALIGNED_APK="$WORK_DIR/MiuiCamera-aligned.apk"
 SIGNED_APK="$WORK_DIR/MiuiCamera.apk"
@@ -258,6 +266,10 @@ apktool b "$APK_WORK_DIR" -o "$UNSIGNED_APK"
 echo "[*] Aligning APK with zipalign..."
 "$ZIPALIGN" -f -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
 
+if [[ -n "${CAMERA_KEYSTORE:-}" ]]; then
+  : "${CAMERA_STORE_PASS:?Set CAMERA_STORE_PASS with CAMERA_KEYSTORE}"
+  SIGNING_KEY="$CAMERA_KEYSTORE"
+else
 echo "[*] Generating ephemeral one-time signing key via keytool..."
 keytool -genkeypair -v \
   -keystore "$EPHEMERAL_JKS" \
@@ -267,13 +279,17 @@ keytool -genkeypair -v \
   -alias leicaport \
   -keyalg RSA -keysize 2048 -validity 3650 \
   -dname "CN=LeicaPortLocal, OU=HyperOS4, O=LocalBuild, L=NA, ST=NA, C=XX" >/dev/null 2>&1
+  SIGNING_KEY="$EPHEMERAL_JKS"
+  export CAMERA_STORE_PASS="$KEY_PASS"
+fi
 
 echo "[*] Signing APK with apksigner..."
 "$APKSIGNER" sign \
-  --ks "$EPHEMERAL_JKS" \
+  --ks "$SIGNING_KEY" \
   --ks-key-alias leicaport \
-  --ks-pass "pass:$KEY_PASS" \
-  --key-pass "pass:$KEY_PASS" \
+  --ks-pass env:CAMERA_STORE_PASS \
+  --key-pass env:CAMERA_STORE_PASS \
+  --v4-signing-enabled false \
   --out "$SIGNED_APK" \
   "$ALIGNED_APK"
 
